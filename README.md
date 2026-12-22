@@ -9,6 +9,7 @@ A full-stack Retrieval-Augmented Generation (RAG) study tutor built with **FastA
 Students can upload **any text-based PDF** (science, biology, physics, engineering, history, or lecture notes), ask natural-language questions, and receive explanations grounded strictly in their uploaded pages alongside inline diagrams extracted directly from that PDF.
 
 ### Key Capabilities
+
 - **Arbitrary PDF Ingestion & Hygiene:** Extracts selectable text page-by-page (`pdfplumber`), strips repeating running headers/footers and page numbers, rejects empty/corrupt/scanned PDFs (`HTTP 422`), and chunks pages recursively (`~600` chars with `~100`-char word-aligned overlap).
 - **Local Semantic Retrieval:** Generates L2-normalized embeddings locally with `BAAI/bge-small-en-v1.5` (no external embedding daemon needed) and persists per-topic `faiss.IndexFlatIP` indices under `backend/storage/{topicId}/`.
 - **Grounded Answers & Deterministic Refusal Gate:** Blocks off-topic hallucinations at two layers—a pre-LLM cosine similarity threshold (`SIMILARITY_THRESHOLD=0.55`) and strict structured Gemini prompts (`TutorLLMOutput`) returning exact cited page numbers and source excerpt scores.
@@ -109,6 +110,7 @@ AITutor/
 ## 3. Local Setup & Run Steps
 
 ### Prerequisites
+
 - **Python 3.11+** (verified on Python 3.12)
 - **Node.js 18+** and **npm**
 - A **Google Gemini API key** (`GEMINI_API_KEY`) for Gemini Vision diagram captioning and grounded tutor chat
@@ -156,7 +158,7 @@ Run the offline backend test suite from `AITutor/`:
 backend/.venv/bin/pytest backend/tests -v
 ```
 
-*(The test suite uses synthetic PDFs generated in-memory and deterministic stub `LLMProvider` implementations, so all 12 tests run offline without needing a live Gemini API key.)*
+_(The test suite uses synthetic PDFs generated in-memory and deterministic stub `LLMProvider` implementations, so all 12 tests run offline without needing a live Gemini API key.)_
 
 Build the frontend production bundle from `AITutor/frontend/`:
 
@@ -168,24 +170,24 @@ npm run build
 
 `Settings` (`pydantic_settings.BaseSettings`) reads variables from `backend/.env` (`extra="ignore"`):
 
-| Variable | Default | Validation / Constraint | Purpose |
-| --- | --- | --- | --- |
-| `GEMINI_API_KEY` | `""` | Required for live Gemini calls | Google Gemini API key |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | String | Gemini model used for both QA and batched Vision captioning |
-| `LLM_TIMEOUT_SECONDS` | `30.0` | Float (converted to ms) | HTTP timeout for `google.genai.Client` requests |
-| `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | String | Local `sentence-transformers` model for text & diagram embeddings |
-| `TOP_K` | `4` | `1..20` | Number of text chunks retrieved per question |
-| `IMAGE_TOP_K` | `4` | `1..10` | Max diagram candidates supplied to Gemini QA |
-| `CHUNK_SIZE` | `600` | `150..2000` | Target maximum character length per text chunk |
-| `CHUNK_OVERLAP` | `100` | `0..500` | Word-aligned character overlap between consecutive chunks on a page |
-| `MAX_EXTRACTED_IMAGES` | `40` | `1..100` | Maximum PNG diagrams retained per uploaded PDF |
-| `CAPTION_BATCH_SIZE` | `5` | `1..10` | Maximum image crops sent in a single multimodal Vision call |
-| `MIN_EXTRACTED_CHARS` | `50` | `>= 10` | Minimum non-whitespace characters required before rejecting as scanned/empty (`HTTP 422`) |
-| `MAX_UPLOAD_MB` | `25` | `1..100` | Maximum uploaded PDF size (`HTTP 413` if exceeded) |
-| `SIMILARITY_THRESHOLD` | `0.55` | `0.0..1.0` | Minimum top-chunk cosine similarity before deterministic pre-LLM refusal |
-| `IMAGE_SIMILARITY_THRESHOLD` | `0.40` | `0.0..1.0` | Minimum cosine similarity for retrieved diagram candidates |
-| `STORAGE_DIR` | `storage` | Relative to `backend/` unless absolute | Root directory holding per-topic FAISS indices and PNGs |
-| `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated or JSON array | CORS allowed frontend origins |
+| Variable                     | Default                                       | Validation / Constraint                | Purpose                                                                                   |
+| ---------------------------- | --------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY`             | `""`                                          | Required for live Gemini calls         | Google Gemini API key                                                                     |
+| `GEMINI_MODEL`               | `gemini-3.5-flash-lite`                       | String                                 | Gemini model used for both QA and batched Vision captioning                               |
+| `LLM_TIMEOUT_SECONDS`        | `30.0`                                        | Float (converted to ms)                | HTTP timeout for `google.genai.Client` requests                                           |
+| `EMBEDDING_MODEL`            | `BAAI/bge-small-en-v1.5`                      | String                                 | Local `sentence-transformers` model for text & diagram embeddings                         |
+| `TOP_K`                      | `4`                                           | `1..20`                                | Number of text chunks retrieved per question                                              |
+| `IMAGE_TOP_K`                | `4`                                           | `1..10`                                | Max diagram candidates supplied to Gemini QA                                              |
+| `CHUNK_SIZE`                 | `600`                                         | `150..2000`                            | Target maximum character length per text chunk                                            |
+| `CHUNK_OVERLAP`              | `100`                                         | `0..500`                               | Word-aligned character overlap between consecutive chunks on a page                       |
+| `MAX_EXTRACTED_IMAGES`       | `40`                                          | `1..100`                               | Maximum PNG diagrams retained per uploaded PDF                                            |
+| `CAPTION_BATCH_SIZE`         | `5`                                           | `1..10`                                | Maximum image crops sent in a single multimodal Vision call                               |
+| `MIN_EXTRACTED_CHARS`        | `50`                                          | `>= 10`                                | Minimum non-whitespace characters required before rejecting as scanned/empty (`HTTP 422`) |
+| `MAX_UPLOAD_MB`              | `25`                                          | `1..100`                               | Maximum uploaded PDF size (`HTTP 413` if exceeded)                                        |
+| `SIMILARITY_THRESHOLD`       | `0.55`                                        | `0.0..1.0`                             | Minimum top-chunk cosine similarity before deterministic pre-LLM refusal                  |
+| `IMAGE_SIMILARITY_THRESHOLD` | `0.40`                                        | `0.0..1.0`                             | Minimum cosine similarity for retrieved diagram candidates                                |
+| `STORAGE_DIR`                | `storage`                                     | Relative to `backend/` unless absolute | Root directory holding per-topic FAISS indices and PNGs                                   |
+| `ALLOWED_ORIGINS`            | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated or JSON array          | CORS allowed frontend origins                                                             |
 
 ---
 
@@ -218,6 +220,7 @@ npm run build
 No hardcoded diagram manifest or fixed chapter dataset is used—diagrams are discovered, filtered, captioned, and indexed automatically for **any uploaded PDF**.
 
 ### A. Multi-Pass `pymupdf` Extraction (`extract_pdf_images` in `pdf_parser.py`)
+
 1. **Pass 1 — Raster & Watermark Inventory:**
    - Iterates embedded images (`page.get_images(full=True)`) once per `xref`, converting masks/colorspaces cleanly to PNG.
    - Tracks rasters down to `20px` so multi-panel sub-figures can be grouped into composite diagrams later, while marking `width >= 120` and `height >= 120` (`min_dimension=120`) for standalone eligibility.
@@ -234,6 +237,7 @@ No hardcoded diagram manifest or fixed chapter dataset is used—diagrams are di
    - Deduplicates overlapping bounding boxes (preferring tighter captioned crops) and SHA-256 PNG hashes, prioritizes captioned figures followed by largest pixel area up to `MAX_EXTRACTED_IMAGES=40`, and writes `page_{page_num}_img_{seq:02d}.png` to `backend/storage/{topicId}/images/`.
 
 ### B. Batched Gemini Vision Auto-Captioning & Filtering (`TutorService.index_topic_images`)
+
 - Groups extracted PNGs into batches of `CAPTION_BATCH_SIZE=5` (`CaptionBatchInput` with `crop_id`, `page`, `image_bytes`, and raw `page_text`).
 - `GeminiLLMProvider.caption_images_batch` interleaves `_summarize_page_context` (prioritizing `Fig.`/`Figure` lines) and `types.Part.from_bytes(..., mime_type="image/png")` in one structured multimodal request returning `BatchImageCaptionOutput` items keyed by `crop_id`.
 - Calls use `_call_with_retry` (`max_retries=3`, exponential backoff `1.5s`, `3.0s` on `429`, `resource_exhausted`, `rate limit`, `quota`, `503`, `unavailable`, or `timeout`).
@@ -242,6 +246,7 @@ No hardcoded diagram manifest or fixed chapter dataset is used—diagrams are di
 - `ImageMatcher.build_and_save` persists `images.json` and indexes `"{title}. Keywords: {keywords}. {description}"` into `backend/storage/{topicId}/images.faiss` (`IndexFlatIP`), skipping `images.faiss` cleanly if zero valid diagrams remain.
 
 ### C. Two-Stage Diagram Selection on `/chat`
+
 1. `ImageMatcher.retrieve_candidates` embeds the student question using `BAAI/bge-small-en-v1.5` and returns up to `IMAGE_TOP_K=4` candidates from `images.faiss` scoring at or above `IMAGE_SIMILARITY_THRESHOLD=0.40`.
 2. Gemini receives those candidates in `_build_prompt` and sets `selected_image_id` (plus `image_reason`) or `null` in `TutorLLMOutput`. The backend verifies that `selected_image_id` exists in the retrieved candidate set before attaching `SelectedImage` (`/storage/{topicId}/images/{filename}`) to `ChatResponse`.
 
@@ -264,8 +269,9 @@ Your rules are strict:
 ```
 
 **Why each rule exists:**
+
 - **Rule 1 (Closed-book constraint):** Prevents the model from hallucinating external textbook trivia when a student asks about specifics from their uploaded PDF.
-- **Rule 2 (Graceful missing-image handling):** Prevents false refusals when a student writes *"explain X with a diagram"*—if text excerpts cover *X*, the tutor answers thoroughly and sets `selected_image_id` to `null`.
+- **Rule 2 (Graceful missing-image handling):** Prevents false refusals when a student writes _"explain X with a diagram"_—if text excerpts cover _X_, the tutor answers thoroughly and sets `selected_image_id` to `null`.
 - **Rule 3 (Text-driven refusal alignment):** Works alongside the `SIMILARITY_THRESHOLD` gate to refuse only when retrieved PDF text truly lacks coverage, clearing `cited_pages` and images cleanly.
 - **Rule 4 (Verifiable citations):** Keeps `cited_pages` anchored to exact retrieved page numbers (further cross-checked in Python against `available_pages`).
 - **Rule 5 (Strict diagram grounding):** Ensures Gemini selects only an actual candidate ID from `ImageMatcher` or `null`, preventing fabricated filenames or irrelevant image attachments.
@@ -283,6 +289,7 @@ For EACH provided crop_id, examine the image together with its page text/caption
 ```
 
 **Why each rule exists:**
+
 - **`crop_id` echoing:** Allows multiple PNGs (`CAPTION_BATCH_SIZE=5`) to be captioned in a single multimodal call while safely mapping structured outputs back to exact files (with per-item text fallback if an ID is omitted).
 - **Conservative `is_educational_diagram` rejection:** Filters publisher QR codes, logos, and blank boxes without accidentally discarding genuine science figures that contain text labels or captured captions.
 - **Search-oriented `title` + `keywords` + `description`:** Creates rich semantic text (`"{title}. Keywords: {keywords}. {description}"`) so vector search in `images.faiss` matches student conceptual queries even when PDF captions are terse.
@@ -293,23 +300,26 @@ For EACH provided crop_id, examine the image together with its page text/caption
 
 All routes are mounted both at root (`/`) and under `/api` (`include_in_schema=False`) in `backend/app/main.py` so direct backend calls and Vite `/api` proxy calls share the exact same contract.
 
-| Method & Path | Purpose | Status Codes |
-| --- | --- | --- |
-| `GET /health` | Backend liveness check | `200` |
-| `POST /upload` | Parse `.pdf`, extract & caption diagrams, build `index.faiss` + `images.faiss` | `200`, `400`, `413`, `422`, `502`, `503` |
-| `POST /chat` | Grounded RAG QA with refusal gate and top diagram matching | `200`, `404`, `422`, `502`, `503` |
-| `GET /images/{topicId}` | List extracted educational diagram metadata & URLs for a topic | `200`, `404`, `422` |
-| `GET /storage/{topicId}/images/{filename}` | Serve extracted PNG image (path-traversal validated) | `200`, `404`, `422` |
+| Method & Path                              | Purpose                                                                        | Status Codes                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| `GET /health`                              | Backend liveness check                                                         | `200`                                    |
+| `POST /upload`                             | Parse `.pdf`, extract & caption diagrams, build `index.faiss` + `images.faiss` | `200`, `400`, `413`, `422`, `502`, `503` |
+| `POST /chat`                               | Grounded RAG QA with refusal gate and top diagram matching                     | `200`, `404`, `422`, `502`, `503`        |
+| `GET /images/{topicId}`                    | List extracted educational diagram metadata & URLs for a topic                 | `200`, `404`, `422`                      |
+| `GET /storage/{topicId}/images/{filename}` | Serve extracted PNG image (path-traversal validated)                           | `200`, `404`, `422`                      |
 
 ### `GET /health`
+
 ```bash
 curl -s http://127.0.0.1:8000/health
 ```
+
 ```json
-{"status":"ok"}
+{ "status": "ok" }
 ```
 
 ### `POST /upload`
+
 - **Form fields:** `file` (`.pdf`, `<= MAX_UPLOAD_MB` MB), optional `topicId` (or `topic_id`; `^[a-zA-Z0-9_-]{1,64}$`, defaults to filename slug via `slugify_topic_id`).
 - **Errors:** `400` non-`.pdf` file; `413` exceeds `MAX_UPLOAD_MB` (`25` MB); `422` invalid `topicId` or empty/corrupt/scanned PDF (`< MIN_EXTRACTED_CHARS`); `503` missing/placeholder `GEMINI_API_KEY` when extracted diagrams require Vision captioning; `502` upstream Gemini generation failure.
 
@@ -318,6 +328,7 @@ curl -s -X POST http://127.0.0.1:8000/upload \
   -F "file=@./Sound.pdf" \
   -F "topicId=sound"
 ```
+
 ```json
 {
   "topicId": "sound",
@@ -330,6 +341,7 @@ curl -s -X POST http://127.0.0.1:8000/upload \
 ```
 
 ### `POST /chat`
+
 - **JSON body:** `{ "topicId": "<1-64 chars>", "question": "<1-2000 chars>" }`
 - **Errors:** `404` topic not found; `422` invalid `topicId`, empty/whitespace question, or Pydantic body validation failure; `503` missing `GEMINI_API_KEY`; `502` upstream Gemini generation failure.
 
@@ -338,6 +350,7 @@ curl -s -X POST http://127.0.0.1:8000/chat \
   -H "Content-Type: application/json" \
   -d '{"topicId":"sound","question":"How do longitudinal sound waves travel through air?"}'
 ```
+
 ```json
 {
   "topicId": "sound",
@@ -366,11 +379,13 @@ curl -s -X POST http://127.0.0.1:8000/chat \
 ```
 
 ### `GET /images/{topicId}`
+
 - **Errors:** `404` topic not indexed; `422` invalid `topicId`.
 
 ```bash
 curl -s http://127.0.0.1:8000/images/sound
 ```
+
 ```json
 {
   "topicId": "sound",
@@ -390,6 +405,7 @@ curl -s http://127.0.0.1:8000/images/sound
 ```
 
 ### `GET /storage/{topicId}/images/{filename}`
+
 - **Security & Validation:** Enforces `validate_topic_id` and `validate_image_filename` (`^[a-zA-Z0-9_-]+\.png$`) plus resolved directory containment (`resolve_image_path`). Returns `422` for malformed slugs/filenames and `404` if missing; `.faiss` and `.json` files are never exposed.
 
 ```bash
@@ -400,7 +416,7 @@ curl -I http://127.0.0.1:8000/storage/sound/images/page_3_img_01.png
 
 ## 8. Known Limitations & Future Improvements
 
-- **Stateless Single-Turn `/chat`:** `ChatRequest` carries only `{ topicId, question }`. The UI persists message history locally across refreshes (`localStorage`), but the backend embeds each question independently without conversational query rewriting (e.g., resolving pronouns like *"explain that diagram more"* against previous turns).
+- **Stateless Single-Turn `/chat`:** `ChatRequest` carries only `{ topicId, question }`. The UI persists message history locally across refreshes (`localStorage`), but the backend embeds each question independently without conversational query rewriting (e.g., resolving pronouns like _"explain that diagram more"_ against previous turns).
 - **English-Focused Embeddings:** Default `BAAI/bge-small-en-v1.5` targets English study texts. Supporting multilingual PDFs reliably would require configuring a multilingual embedding model in `EMBEDDING_MODEL`.
 - **No OCR for Scanned PDFs:** `pdfplumber` relies on embedded PDF text streams; scanned or image-only PDFs are intentionally rejected with HTTP 422 rather than run through an OCR pipeline.
 - **Development-Only Vite Proxy:** `frontend/vite.config.js` proxies `/api` and `/storage` to `http://127.0.0.1:8000` only under Vite (`npm run dev` / `vite preview`). Serving the built `frontend/dist/` bundle in production requires reverse-proxy rules (e.g., Nginx/Caddy forwarding `/api/*` and `/storage/*` to Uvicorn) or mounting static build assets directly in FastAPI.
