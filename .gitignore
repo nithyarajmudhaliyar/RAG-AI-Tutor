@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+backend/.venv/
+.venv/
+venv/
+
+# Environment variables
+.env
+backend/.env
+
+# Vector store & runtime storage
+backend/storage/*
+!backend/storage/.gitkeep
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS & logs
+.DS_Store
+*.log
