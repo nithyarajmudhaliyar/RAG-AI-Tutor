@@ -205,7 +205,7 @@ export default function App() {
               </>
             ) : (
               <span className="header-pill header-pill-muted">
-                Local FAISS + Gemini 2.5 Flash
+                Local FAISS + Gemini 3.5 Flash Lite
               </span>
             )}
           </div>

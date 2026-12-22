@@ -421,3 +421,9 @@ curl -I http://127.0.0.1:8000/storage/sound/images/page_3_img_01.png
 - **No OCR for Scanned PDFs:** `pdfplumber` relies on embedded PDF text streams; scanned or image-only PDFs are intentionally rejected with HTTP 422 rather than run through an OCR pipeline.
 - **Development-Only Vite Proxy:** `frontend/vite.config.js` proxies `/api` and `/storage` to `http://127.0.0.1:8000` only under Vite (`npm run dev` / `vite preview`). Serving the built `frontend/dist/` bundle in production requires reverse-proxy rules (e.g., Nginx/Caddy forwarding `/api/*` and `/storage/*` to Uvicorn) or mounting static build assets directly in FastAPI.
 - **Single-Process Local FAISS Persistence & Layout Heuristics:** Per-topic indices are written directly to `backend/storage/{topicId}/` without file locks or atomic temp-directory swaps (suitable for single-worker local usage, not concurrent uploads to the same `topicId`), and diagram cropping relies on geometric/caption heuristics that can still miss uncaptioned diagrams tightly interleaved with prose. Automated tests currently cover backend pipelines (`pytest`); frontend components are verified via `npm run build` and lack browser/Vitest unit tests.
+
+---
+
+## 9. Demo Video
+
+- [Link](https://drive.google.com/file/d/1qneS_h3a8yab_qCjbbbVSvfNRdn-35WU/view?usp=sharing)
