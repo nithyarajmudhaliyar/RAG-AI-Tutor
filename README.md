@@ -1,6 +1,6 @@
 # RAG-Based AI Tutor Chatbot with Automatic Image Retrieval (`AITutor`)
 
-A full-stack Retrieval-Augmented Generation (RAG) study tutor built with **FastAPI**, **pdfplumber**, **PyMuPDF**, **sentence-transformers** (`BAAI/bge-small-en-v1.5`), **FAISS**, **Google Gemini (`gemini-2.5-flash`)**, and **React + Vite**.
+A full-stack Retrieval-Augmented Generation (RAG) study tutor built with **FastAPI**, **pdfplumber**, **PyMuPDF**, **sentence-transformers** (`BAAI/bge-small-en-v1.5`), **FAISS**, **Google Gemini (`gemini-3.5-flash-lite`)**, and **React + Vite**.
 
 ---
 
@@ -13,7 +13,7 @@ Students can upload **any text-based PDF** (science, biology, physics, engineeri
 - **Arbitrary PDF Ingestion & Hygiene:** Extracts selectable text page-by-page (`pdfplumber`), strips repeating running headers/footers and page numbers, rejects empty/corrupt/scanned PDFs (`HTTP 422`), and chunks pages recursively (`~600` chars with `~100`-char word-aligned overlap).
 - **Local Semantic Retrieval:** Generates L2-normalized embeddings locally with `BAAI/bge-small-en-v1.5` (no external embedding daemon needed) and persists per-topic `faiss.IndexFlatIP` indices under `backend/storage/{topicId}/`.
 - **Grounded Answers & Deterministic Refusal Gate:** Blocks off-topic hallucinations at two layers—a pre-LLM cosine similarity threshold (`SIMILARITY_THRESHOLD=0.55`) and strict structured Gemini prompts (`TutorLLMOutput`) returning exact cited page numbers and source excerpt scores.
-- **Dynamic Multi-Pass Diagram Extraction & Vision Auto-Captioning:** Combines PyMuPDF embedded raster extraction, vector drawing clustering (`cluster_drawings`), and `Fig.`/`Figure` caption-anchored cropping with watermark, callout-box, and prose-density guards; captions crops in batches via `gemini-2.5-flash` Vision (`BatchImageCaptionOutput`) with `is_educational_diagram` filtering and page-text fallback.
+- **Dynamic Multi-Pass Diagram Extraction & Vision Auto-Captioning:** Combines PyMuPDF embedded raster extraction, vector drawing clustering (`cluster_drawings`), and `Fig.`/`Figure` caption-anchored cropping with watermark, callout-box, and prose-density guards; captions crops in batches via `gemini-3.5-flash-lite` Vision (`BatchImageCaptionOutput`) with `is_educational_diagram` filtering and page-text fallback.
 - **Studio Frontend with Refresh Persistence:** Responsive two-column React + Vite workspace featuring drag-and-drop PDF upload, a collapsible **Extracted Diagrams** lightbox gallery (`GET /api/images/{topicId}`), click-to-zoom inline answer diagrams, `Clear chat`, and automatic `localStorage` session restore validated against the backend on reload.
 
 ### Architecture Flow (`/upload` & `/chat`)
@@ -27,7 +27,7 @@ flowchart TB
     TXT["pdf_parser.py: extract_and_chunk_pdf() (pdfplumber + recursive_chunk_text)"]
     IMG["pdf_parser.py: extract_pdf_images() (pymupdf raster + vector + Fig. crops)"]
     VS_BUILD["vector_store.py: FaissVectorStore.build_and_save() (BAAI/bge-small-en-v1.5)"]
-    CAP["tutor_service.py: caption_images_batch() (Gemini 2.5 Flash Vision, batch=5)"]
+    CAP["tutor_service.py: caption_images_batch() (Gemini 3.5 Flash Lite Vision, batch=5)"]
     IM_BUILD["image_matcher.py: ImageMatcher.build_and_save() (images.json + images.faiss)"]
   end
 
@@ -37,7 +37,7 @@ flowchart TB
     GATE{"top_score >= SIMILARITY_THRESHOLD (0.55)?"}
     REFUSE["Return ChatResponse(refused=true, no LLM call)"]
     IM_SEARCH["image_matcher.py: retrieve_candidates() (IMAGE_TOP_K=4, min_score=0.40)"]
-    QA["tutor_service.py: generate_tutor_response() (Gemini 2.5 Flash Structured JSON)"]
+    QA["tutor_service.py: generate_tutor_response() (Gemini 3.5 Flash Lite Structured JSON)"]
     RESP["Return ChatResponse (answer, citedPages, citations, selected image)"]
   end
 
@@ -80,7 +80,7 @@ AITutor/
 │   │       ├── pdf_parser.py              # pdfplumber text cleaning/chunking + pymupdf dynamic figure extraction
 │   │       ├── vector_store.py            # Local EmbeddingService + per-topic FAISS IndexFlatIP text index
 │   │       ├── image_matcher.py           # Per-topic images.json/images.faiss + path-validated PNG resolution
-│   │       └── tutor_service.py           # LLMProvider wrapper, Gemini 2.5 Flash batch captioning, RAG QA & refusal gate
+│   │       └── tutor_service.py           # LLMProvider wrapper, Gemini 3.5 Flash Lite batch captioning, RAG QA & refusal gate
 │   ├── storage/                           # Git-ignored per-topic indices and extracted PNGs
 │   ├── tests/
 │   │   └── test_api_and_pipeline.py       # 12 unit & FastAPI integration tests (pytest)
@@ -254,7 +254,7 @@ No hardcoded diagram manifest or fixed chapter dataset is used—diagrams are di
 
 ## 6. Prompts Used (Verbatim)
 
-Both system prompts below are copied verbatim from `backend/app/services/tutor_service.py` and paired with Gemini JSON schema enforcement (`TutorLLMOutput` and `BatchImageCaptionOutput`).
+Both system prompts below are copied verbatim from `backend/app/services/tutor_service.py` and paired with Gemini JSON schema enforcement (`TutorLLMOutput` and `BatchImageCaptionOutput`). Both calls retain `temperature=0.2` for swappable-model compatibility behind `LLMProvider`, while `gemini-3.5-flash-lite` relies on closed-book prompting, Pydantic response schemas, and its default minimal thinking budget for fast, consistent structured output.
 
 ### 6.1 Grounded Tutor QA System Prompt (`_SYSTEM_PROMPT`)
 

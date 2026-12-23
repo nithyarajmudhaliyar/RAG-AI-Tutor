@@ -64,7 +64,7 @@ class GeminiLLMProvider:
     def __init__(
         self,
         api_key: str,
-        model_name: str = "gemini-2.5-flash",
+        model_name: str = "gemini-3.5-flash-lite",
         timeout_seconds: float = 30.0,
         max_retries: int = 3,
         retry_base_delay: float = 1.5,
@@ -177,6 +177,9 @@ class GeminiLLMProvider:
                 contents=user_prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=system_prompt,
+                    # Kept at 0.2 for swappable-model compatibility behind LLMProvider;
+                    # gemini-3.5-flash-lite relies on closed-book prompting, Pydantic
+                    # response schemas, and its default minimal thinking budget.
                     temperature=0.2,
                     response_mime_type="application/json",
                     response_schema=TutorLLMOutput,
@@ -216,6 +219,8 @@ class GeminiLLMProvider:
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=_CAPTION_SYSTEM_PROMPT,
+                    # Kept at 0.2 for swappable-model compatibility; schema + batch prompts
+                    # keep gemini-3.5-flash-lite output fast and deterministic.
                     temperature=0.2,
                     response_mime_type="application/json",
                     response_schema=BatchImageCaptionOutput,

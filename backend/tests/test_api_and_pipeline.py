@@ -461,6 +461,7 @@ def test_extract_vector_diagrams_and_figure_captions(tmp_path: Path):
 
 def test_config_defaults_and_missing_image_non_refusal_prompt(tmp_path: Path):
     defaults = Settings(_env_file=None)
+    assert defaults.gemini_model == "gemini-3.5-flash-lite"
     assert defaults.image_similarity_threshold == 0.40
     assert defaults.image_top_k == 4
     assert defaults.max_extracted_images == 40
